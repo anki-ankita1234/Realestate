@@ -15,6 +15,7 @@ import Add_Category from './Components/Admin/Admin _pages/Add_Category'
 import Manage_Category from './Components/Admin/Admin _pages/Manage_Category'
 import Update_Category from './Components/Admin/Admin _pages/Update_Category'
 
+
 const App = () => {
 
   return (
@@ -37,6 +38,8 @@ const App = () => {
             <Route path='/admin/add-category' element={<Add_Category />}></Route>
             <Route path='/admin/manage-category' element={<Manage_Category />}></Route>
             <Route path='/admin/update-category/:id' element={<Update_Category />}></Route>
+            
+
           </Route>
         </Routes>
       </BrowserRouter>
