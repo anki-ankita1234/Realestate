@@ -1,72 +1,105 @@
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
+
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword
+} from "firebase/auth"
+
 import { auth, db } from "../../firebase"
-import { doc, getDoc, setDoc } from "firebase/firestore"
+
+import {
+  doc,
+  getDoc,
+  setDoc
+} from "firebase/firestore"
+
 import { toast } from "react-toastify"
 import AuthService from "./AuthService"
 import { UserModel } from "../model/Usermodel"
 
 const dbPath = "users"
+
 class UserService {
 
-    async Login(email, password) {
+  // LOGIN
+  async Login(email, password) {
+    try {
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        email.trim(),
+        password
+      )
 
-        try {
-            // auth 
-            let UserCreed = await signInWithEmailAndPassword(auth, email, password)
-            const uid = UserCreed.user.uid
+      const uid = userCredential.user.uid
 
-            // db 
-           
-            let UserDoc = await getDoc(doc(db, dbPath, uid))
-            const UserData = UserDoc.data()
+      const userDoc = await getDoc(
+        doc(db, dbPath, uid)
+      )
 
-            AuthService.setData(UserData,uid)
+      if (!userDoc.exists()) {
+        throw new Error(
+          "Firestore mein user ka data nahi mila."
+        )
+      }
 
-            return UserData.userType
+      const userData = userDoc.data()
 
+      if (userData.userType === undefined) {
+        throw new Error(
+          "User type Firestore mein missing hai."
+        )
+      }
 
-        } catch (err) {
-            console.log(err);
-            // toast.error("NO data")
-            
-        }
+      AuthService.setData(userData, uid)
 
+      return Number(userData.userType)
 
-
+    } catch (error) {
+      console.error("Login Error:", error)
+      throw error
     }
+  }
 
-    async Register(data){
-        try {
-            
-           let userCreed=await createUserWithEmailAndPassword(auth ,data.email , data.password)
-           let uid=userCreed.user.uid
+  // REGISTER
+  async Register(data) {
+    try {
+      const userCredential =
+        await createUserWithEmailAndPassword(
+          auth,
+          data.email.trim(),
+          data.password
+        )
 
-           let obj=new UserModel()
-           obj.name=data.name
-           obj.email=data.email
-           obj.contact=data.contact
-           obj.profile=data.profile
-           obj.address=data.address
+      const uid = userCredential.user.uid
 
-           let Data2= {...obj}
-        
+      const obj = new UserModel()
 
-          await setDoc(doc(db,dbPath,uid), Data2)
+      obj.name = data.name
+      obj.email = data.email.trim()
+      obj.contact = data.contact
+      obj.profile = data.profile || ""
+      obj.address = data.address
 
-          AuthService.setData(Data2,uid)
+      const userData = {
+        ...obj,
+        userType: 2
+      }
 
-          return 1
-           
+      await setDoc(
+        doc(db, dbPath, uid),
+        userData
+      )
 
-        } catch (error) {
-            console.log(error);
-            toast.error(error.message)
+      AuthService.setData(userData, uid)
 
-            return 0
-             
-        }
+      return 1
+
+    } catch (error) {
+      console.error("Register Error:", error)
+      toast.error(error.message)
+
+      return 0
     }
-
+  }
 }
 
-export default new UserService
+export default new UserService()
